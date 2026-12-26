@@ -1,5 +1,10 @@
 [
   {
+    "name": "avatar",
+    "file": "avatar.html",
+    "url": "src/avatar.html"
+  },
+  {
     "name": "demo1",
     "file": "demo1.html",
     "url": "src/demo1.html"
