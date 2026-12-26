@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo 展示</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f5f7fa; padding: 40px 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { text-align: center; margin-bottom: 40px; color: #333; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 24px; text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: 1px solid #eaeaea; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+    .card h3 { color: #2563eb; margin-bottom: 8px; font-size: 18px; }
+    .card p { color: #666; font-size: 14px; }
+    .empty { text-align: center; color: #888; margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Demo 展示</h1>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" style="display:none;">暂无演示页面</div>
+  </div>
+
+  <script>
+    async function loadData() {
+      try {
+        const res = await fetch('db/data.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('加载 data.json 失败');
+        const items = await res.json();
+        const grid = document.getElementById('grid');
+        const empty = document.getElementById('empty');
+
+        if (!items || items.length === 0) {
+          grid.style.display = 'none';
+          empty.style.display = 'block';
+          return;
+        }
+
+        empty.style.display = 'none';
+        grid.innerHTML = items.map(item => `
+          <div class="card" onclick="location.href='${item.url}'">
+            <h3>${escapeHtml(item.name)}</h3>
+            <p>${escapeHtml(item.file)}</p>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error(err);
+        document.getElementById('empty').textContent = '加载失败，请稍后重试';
+        document.getElementById('empty').style.display = 'block';
+      }
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

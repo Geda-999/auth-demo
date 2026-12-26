@@ -1,0 +1,12 @@
+[
+  {
+    "name": "demo1",
+    "file": "demo1.html",
+    "url": "src/demo1.html"
+  },
+  {
+    "name": "demo2",
+    "file": "demo2.html",
+    "url": "src/demo2.html"
+  }
+]

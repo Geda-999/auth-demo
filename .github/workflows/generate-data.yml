@@ -1,0 +1,66 @@
+name: Generate db
+
+on:
+  push:
+    branches: [ main ]
+
+# 顶层权限：允许 Actions 修改仓库和管理运行记录
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write   # ← 加上这个，否则 gh run delete 会 403
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ==========================================
+      # 清理旧的工作流运行记录，仅保留最近 1 条
+      # ==========================================
+      - name: 🧹 清理旧的工作流运行记录
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh run list --workflow="${{ github.workflow }}" --limit=100 --json databaseId --jq '.[].databaseId')
+          count=0
+          for run_id in $runs; do
+            count=$((count + 1))
+            if [ $count -gt 1 ]; then
+              echo "删除运行记录: $run_id"
+              gh run delete $run_id || true
+            fi
+          done
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run app.js to generate data.json
+        run: node app.js
+
+      # ==========================================
+      # 提交并 Push（仅当 data.json 发生变化时）
+      # ==========================================
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # 只添加 data.json，不添加其他文件
+          git add db/data.json
+
+          if git diff --cached --quiet; then
+            echo "data.json 没有变化，跳过提交"
+          else
+            echo "检测到 data.json 发生变化"
+            # 加上 [skip ci] 防止 push 后再次触发本 workflow 造成无限循环
+            git commit -m "..."
+            git push
+          fi
