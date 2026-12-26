@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>根据名称生成头像 + 下载</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 22px;
+      color: #202124;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #5f6368;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    .avatar-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .avatar {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 56px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      user-select: none;
+      transition: transform 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .avatar:hover {
+      transform: scale(1.05);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-weight: 500;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: #1a73e8;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #1557b0;
+    }
+
+    .btn-download {
+      background: #188038;
+      color: white;
+      width: 100%;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-download:hover {
+      background: #137333;
+    }
+
+    .btn-download:disabled {
+      background: #dadce0;
+      color: #80868b;
+      cursor: not-allowed;
+    }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .example-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .example-item .mini-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+      font-weight: 500;
+      transition: transform 0.15s;
+    }
+
+    .example-item:hover .mini-avatar {
+      transform: scale(1.1);
+    }
+
+    .example-item span {
+      font-size: 12px;
+      color: #5f6368;
+    }
+
+    .info {
+      margin-top: 24px;
+      font-size: 13px;
+      color: #80868b;
+      line-height: 1.5;
+    }
+
+    .size-selector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px 0 4px;
+      font-size: 14px;
+      color: #5f6368;
+    }
+
+    .size-selector select {
+      padding: 6px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>名称生成头像</h1>
+    <p class="subtitle">类似 Gmail 的默认头像 · 支持下载 PNG</p>
+
+    <div class="avatar-wrapper">
+      <div id="avatar" class="avatar">?</div>
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="nameInput" placeholder="输入姓名，例如：张三 / John Doe" autocomplete="off">
+      <button class="btn btn-primary" onclick="generateAvatar()">生成</button>
+    </div>
+
+    <div class="size-selector">
+      <label for="sizeSelect">下载尺寸：</label>
+      <select id="sizeSelect">
+        <option value="128">128 × 128</option>
+        <option value="256" selected>256 × 256</option>
+        <option value="512">512 × 512</option>
+        <option value="1024">1024 × 1024</option>
+      </select>
+    </div>
+
+    <button id="downloadBtn" class="btn btn-download" onclick="downloadAvatar()" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      下载头像 (PNG)
+    </button>
+
+    <div class="examples" id="examples"></div>
+
+    <p class="info">
+      支持中文和英文名字<br>
+      颜色根据名字稳定生成 · 下载为透明背景圆形 PNG
+    </p>
+  </div>
+
+  <script>
+    // ========== 颜色池 ==========
+    const COLORS = [
+      '#F44336', '#E91E63', '#9C27B0', '#673AB7',
+      '#3F51B5', '#2196F3', '#03A9F4', '#00BCD4',
+      '#009688', '#4CAF50', '#8BC34A', '#CDDC39',
+      '#FFC107', '#FF9800', '#FF5722', '#795548',
+      '#607D8B', '#1A73E8', '#D93025', '#188038'
+    ];
+
+    // ========== 工具函数 ==========
+    function hashString(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return Math.abs(hash);
+    }
+
+    function getInitials(name) {
+      if (!name || !name.trim()) return '?';
+      name = name.trim();
+
+      const hasChinese = /[\u4e00-\u9fa5]/.test(name);
+
+      if (hasChinese) {
+        return name.slice(0, 2);
+      } else {
+        const parts = name.split(/\s+/).filter(Boolean);
+        if (parts.length === 1) {
+          return parts[0].slice(0, 2).toUpperCase();
+        }
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+    }
+
+    function getColor(name) {
+      const hash = hashString((name || 'default').trim().toLowerCase());
+      return COLORS[hash % COLORS.length];
+    }
+
+    // ========== 当前头像状态 ==========
+    let currentName = '';
+    let currentInitials = '?';
+    let currentColor = '#9E9E9E';
+
+    // ========== 生成头像（界面显示） ==========
+    function generateAvatar(name) {
+      const input = document.getElementById('nameInput');
+      const avatar = document.getElementById('avatar');
+      const downloadBtn = document.getElementById('downloadBtn');
+
+      if (typeof name === 'undefined') {
+        name = input.value;
+      } else {
+        input.value = name;
+      }
+
+      currentName = name.trim();
+      currentInitials = getInitials(currentName);
+      currentColor = getColor(currentName);
+
+      avatar.textContent = currentInitials;
+      avatar.style.backgroundColor = currentColor;
+
+      // 有名字才允许下载
+      downloadBtn.disabled = !currentName;
+    }
+
+    // ========== 核心：用 Canvas 绘制并下载 ==========
+    function downloadAvatar() {
+      if (!currentName) return;
+
+      const size = parseInt(document.getElementById('sizeSelect').value, 10);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // 1. 绘制圆形背景
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = currentColor;
+      ctx.fill();
+
+      // 2. 绘制文字（白色）
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // 根据尺寸动态调整字体大小（大约是直径的 42%）
+      const fontSize = Math.round(size * 0.42);
+      ctx.font = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+
+      // 轻微垂直偏移，让文字视觉更居中
+      ctx.fillText(currentInitials, size / 2, size / 2 + size * 0.02);
+
+      // 3. 触发下载
+      const link = document.createElement('a');
+      const safeName = currentName.replace(/[\\/:*?"<>|]/g, '_').slice(0, 30) || 'avatar';
+      link.download = `avatar_${safeName}_${size}x${size}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // ========== 事件绑定 ==========
+    document.getElementById('nameInput').addEventListener('input', function () {
+      generateAvatar(this.value);
+    });
+
+    document.getElementById('nameInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        generateAvatar();
+      }
+    });
+
+    // ========== 示例 ==========
+    const examples = [
+      '张三',
+      '李小明',
+      'John Doe',
+      'Alice',
+      '王芳',
+      'Michael Jordan'
+    ];
+
+    const examplesContainer = document.getElementById('examples');
+    examples.forEach(name => {
+      const item = document.createElement('div');
+      item.className = 'example-item';
+      item.onclick = () => generateAvatar(name);
+
+      const mini = document.createElement('div');
+      mini.className = 'mini-avatar';
+      mini.textContent = getInitials(name);
+      mini.style.backgroundColor = getColor(name);
+
+      const label = document.createElement('span');
+      label.textContent = name;
+
+      item.appendChild(mini);
+      item.appendChild(label);
+      examplesContainer.appendChild(item);
+    });
+
+    // 初始状态
+    generateAvatar('张三');
+  </script>
+</body>
+</html>
