@@ -2,7 +2,7 @@ name: Generate db
 
 on:
   push:
-    branches: [ main ]
+    branches: [ master ]
 
 # 顶层权限：允许 Actions 修改仓库和管理运行记录
 permissions:
