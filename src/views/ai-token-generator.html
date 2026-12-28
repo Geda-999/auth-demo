@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单AI Token生成器</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Noto Sans SC', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #4f46e5;
+            font-size: 28px;
+            margin: 0 0 10px 0;
+        }
+        
+        .subtitle {
+            color: #64748b;
+            font-size: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            background: linear-gradient(90deg, #4f46e5, #7c3aed);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 18px;
+            font-weight: 500;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 25px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(79, 70, 229, 0.5);
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background: #e0e7ff;
+            color: #4f46e5;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+        
+        .copy-btn:hover {
+            background: #c7d2fe;
+            transform: scale(1.05);
+        }
+        
+        .token-box {
+            background: #f8fafc;
+            border: 2px dashed #e0e7ff;
+            border-radius: 16px;
+            padding: 25px 20px;
+            font-family: monospace;
+            font-size: 22px;
+            letter-spacing: 3px;
+            color: #1e293b;
+            margin: 20px 0;
+            position: relative;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            word-break: break-all;
+        }
+        
+        .copy-success {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #22c55e;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transition: all 0.4s ease;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔑 AI Token 生成器</h1>
+        <p class="subtitle">点击按钮即可生成随机 AI Token / API Key</p>
+        
+        <button class="btn" id="generateBtn">✨ 立即生成随机 Token</button>
+        
+        <div id="tokenBox" class="token-box">
+            点击上方按钮生成
+        </div>
+        
+        <button class="copy-btn" id="copyBtn">📋 复制到剪贴板</button>
+    </div>
+
+    <div id="copySuccess" class="copy-success">✅ 已复制到剪贴板！</div>
+
+    <script>
+        // 生成随机 AI Token（类似真实 API Key 的格式）
+        function generateAIToken() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+            const length = 42;
+            let token = '';
+            
+            // 模拟真实格式：前缀 + 中间随机 + 后缀
+            const prefixes = ['sk-', 'AK-', 'key-', 'tok-', 'sk_live_', 'AK_live_'];
+            const suffix = '-xxx';
+            
+            token += prefixes[Math.floor(Math.random() * prefixes.length)];
+            
+            for (let i = 0; i < 32; i++) {
+                token += chars[Math.floor(Math.random() * chars.length)];
+            }
+            
+            token += suffix;
+            return token;
+        }
+
+        // 复制到剪贴板
+        async function copyToClipboard() {
+            const tokenBox = document.getElementById('tokenBox');
+            const text = tokenBox.textContent.trim();
+            
+            try {
+                await navigator.clipboard.writeText(text);
+                
+                const successBox = document.getElementById('copySuccess');
+                successBox.style.opacity = '1';
+                successBox.style.transform = 'translateX(-50%) translateY(-10px)';
+                
+                setTimeout(() => {
+                    successBox.style.opacity = '0';
+                    successBox.style.transform = 'translateX(-50%)';
+                }, 1800);
+                
+            } catch (err) {
+                console.error('复制失败', err);
+            }
+        }
+
+        // 绑定事件
+        document.getElementById('generateBtn').addEventListener('click', () => {
+            const token = generateAIToken();
+            document.getElementById('tokenBox').textContent = token;
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', copyToClipboard);
+    </script>
+</body>
+</html>

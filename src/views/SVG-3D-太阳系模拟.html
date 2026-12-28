@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG 3D 太阳系模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        #universe {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0a0a20 0%, #000 100%);
+            position: relative;
+        }
+
+        /* 背景星星 - 使用CSS创建更真实的星空 */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* 轨道线样式 */
+        .orbit-path {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.12);
+            stroke-width: 1;
+            pointer-events: none;
+        }
+
+        /* 行星样式 */
+        .planet-group {
+            cursor: pointer;
+            transition: filter 0.3s;
+        }
+        
+        .planet-group:hover {
+            filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.9));
+        }
+
+        /* 行星标签 */
+        .planet-label {
+            font-size: 10px;
+            fill: rgba(255, 255, 255, 0.7);
+            text-anchor: middle;
+            pointer-events: none;
+            text-shadow: 0 0 4px #000;
+            font-weight: 300;
+        }
+
+        /* 控制面板 */
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(20, 20, 40, 0.85);
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+            min-width: 220px;
+        }
+
+        #controls h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #fcd440;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: #aaa;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #fcd440;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(252, 212, 64, 0.5);
+        }
+
+        .value-display {
+            text-align: right;
+            font-size: 11px;
+            color: #fcd440;
+            margin-top: 3px;
+        }
+
+        /* 信息面板 - 鼠标悬停显示 */
+        #infoPanel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(20, 20, 40, 0.9);
+            padding: 15px 20px;
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+            z-index: 1000;
+        }
+
+        #infoPanel h3 {
+            color: #4fc3f7;
+            margin-bottom: 8px;
+        }
+
+        #infoPanel p {
+            color: #aaa;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* 图例 */
+        #legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 20, 40, 0.85);
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            font-size: 11px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+        }
+
+        #legend h4 {
+            margin-bottom: 10px;
+            color: #fcd440;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 星空背景 -->
+    <div class="stars" id="stars"></div>
+
+    <!-- 控制面板 -->
+    <div id="controls">
+        <h2>🎛️ 控制面板</h2>
+        
+        <div class="control-group">
+            <label>轨道倾角 (Tilt)</label>
+            <input type="range" id="tiltSlider" min="0" max="90" value="45">
+            <div class="value-display" id="tiltValue">45°</div>
+        </div>
+
+        <div class="control-group">
+            <label>公转速度</label>
+            <input type="range" id="speedSlider" min="0" max="5" step="0.1" value="1">
+            <div class="value-display" id="speedValue">1.0x</div>
+        </div>
+
+        <div class="control-group">
+            <label>整体缩放</label>
+            <input type="range" id="scaleSlider" min="0.5" max="2" step="0.1" value="1">
+            <div class="value-display" id="scaleValue">1.0x</div>
+        </div>
+
+        <div class="control-group">
+            <label>透视强度</label>
+            <input type="range" id="perspectiveSlider" min="500" max="2000" step="50" value="1000">
+            <div class="value-display" id="perspectiveValue">1000</div>
+        </div>
+    </div>
+
+    <!-- 图例 -->
+    <div id="legend">
+        <h4>🪐 太阳系八大行星</h4>
+        <div id="legendItems"></div>
+    </div>
+
+    <!-- 行星信息提示 -->
+    <div id="infoPanel">
+        <h3 id="planetName">行星名称</h3>
+        <p id="planetInfo">详细信息</p>
+    </div>
+
+    <!-- SVG 主画布 -->
+    <svg id="universe" viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice">
+        <defs>
+            <!-- 太阳光晕滤镜 -->
+            <filter id="sunGlow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="8" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+            <!-- 太阳渐变 -->
+            <radialGradient id="gradSun" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+                <stop offset="0%" stop-color="#fff9e6"/>
+                <stop offset="30%" stop-color="#ffd700"/>
+                <stop offset="70%" stop-color="#ff8c00"/>
+                <stop offset="100%" stop-color="#ff4500"/>
+            </radialGradient>
+            <!-- 光晕效果 -->
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+        </defs>
+        <!-- 轨道层 -->
+        <g id="orbitsLayer"></g>
+        <!-- 太阳 -->
+        <g id="sunGroup">
+            <circle r="30" fill="url(#gradSun)" filter="url(#sunGlow)"/>
+            <circle r="32" fill="none" stroke="rgba(255,215,0,0.3)" stroke-width="2"/>
+        </g>
+        <!-- 天体层 -->
+        <g id="bodiesLayer"></g>
+    </svg>
+
+    <script>
+        // ============ 配置参数 ============
+        const config = {
+            tilt: 45,
+            speedFactor: 1.0,
+            globalScale: 1.0,
+            perspective: 1000
+        };
+
+        // ============ 太阳系数据 (包含详细信息) ============
+        const solarSystem = {
+            sun: { name: "太阳", info: "太阳系的中心恒星，占太阳系总质量的99.86%", color: "#FFD700" },
+            planets: [
+                { 
+                    name: "水星", 
+                    nameEn: "Mercury", 
+                    distance: 55, 
+                    speed: 4.15, 
+                    radius: 3.5, 
+                    color: "#B5B5B5",
+                    info: "离太阳最近的行星，温差极大",
+                    hasLabel: true
+                },
+                { 
+                    name: "金星", 
+                    nameEn: "Venus", 
+                    distance: 80, 
+                    speed: 1.62, 
+                    radius: 5.5, 
+                    color: "#E6C87A",
+                    info: "最热的行星，自转方向与其他行星相反",
+                    hasLabel: true
+                },
+                { 
+                    name: "地球", 
+                    nameEn: "Earth", 
+                    distance: 115, 
+                    speed: 1.0, 
+                    radius: 6, 
+                    color: "#6B93D6",
+                    info: "目前已知唯一存在生命的行星",
+                    hasMoon: true,
+                    hasLabel: true
+                },
+                { 
+                    name: "火星", 
+                    nameEn: "Mars", 
+                    distance: 155, 
+                    speed: 0.53, 
+                    radius: 4.5, 
+                    color: "#E27B58",
+                    info: "红色星球，有太阳系最高的山-奥林匹斯山",
+                    hasLabel: true
+                },
+                { 
+                    name: "木星", 
+                    nameEn: "Jupiter", 
+                    distance: 220, 
+                    speed: 0.084, 
+                    radius: 16, 
+                    color: "#C4A574",
+                    info: "最大的行星，有著名的大红斑",
+                    hasLabel: true
+                },
+                { 
+                    name: "土星", 
+                    nameEn: "Saturn", 
+                    distance: 290, 
+                    speed: 0.034, 
+                    radius: 14, 
+                    color: "#F4D59E",
+                    info: "有美丽光环的行星",
+                    hasRing: true,
+                    hasLabel: true
+                },
+                { 
+                    name: "天王星", 
+                    nameEn: "Uranus", 
+                    distance: 360, 
+                    speed: 0.012, 
+                    radius: 10, 
+                    color: "#7DE3F4",
+                    info: "躺着自转的行星，冰巨星",
+                    hasLabel: true
+                },
+                { 
+                    name: "海王星", 
+                    nameEn: "Neptune", 
+                    distance: 420, 
+                    speed: 0.006, 
+                    radius: 9.5, 
+                    color: "#3F5FD8",
+                    info: "风暴最猛烈的行星，冰巨星",
+                    hasLabel: true
+                }
+            ]
+        };
+
+        // 月球数据
+        const moonData = {
+            distance: 12,    // 相对地球的距离
+            speed: 12,       // 公转速度
+            radius: 1.5,     // 大小
+            color: "#AAAAAA"
+        };
+
+        // ============ 初始化 DOM 元素 ============
+        const svg = document.getElementById('universe');
+        const orbitsLayer = document.getElementById('orbitsLayer');
+        const bodiesLayer = document.getElementById('bodiesLayer');
+        const defs = svg.querySelector('defs');
+        const legendItems = document.getElementById('legendItems');
+
+        // ============ 工具函数 ============
+        
+        // 创建径向渐变
+        function createPlanetGradient(id, color) {
+            const grad = document.createElementNS("http://www.w3.org/2000/svg", "radialGradient");
+            grad.setAttribute("id", id);
+            grad.setAttribute("cx", "30%");
+            grad.setAttribute("cy", "30%");
+            grad.setAttribute("r", "70%");
+
+            const lightColor = lightenColor(color, 40);
+            const darkColor = darkenColor(color, 30);
+
+            const stop1 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+            stop1.setAttribute("offset", "0%");
+            stop1.setAttribute("stop-color", lightColor);
+
+            const stop2 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+            stop2.setAttribute("offset", "70%");
+            stop2.setAttribute("stop-color", color);
+
+            const stop3 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+            stop3.setAttribute("offset", "100%");
+            stop3.setAttribute("stop-color", darkColor);
+
+            grad.appendChild(stop1);
+            grad.appendChild(stop2);
+            grad.appendChild(stop3);
+            defs.appendChild(grad);
+            return grad;
+        }
+
+        // 颜色变亮
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.min(255, (num >> 16) + amt);
+            const G = Math.min(255, ((num >> 8) & 0x00FF) + amt);
+            const B = Math.min(255, (num & 0x0000FF) + amt);
+            return `#${(1 << 24 | R << 16 | G << 8 | B).toString(16).slice(1)}`;
+        }
+
+        // 颜色变暗
+        function darkenColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.max(0, (num >> 16) - amt);
+            const G = Math.max(0, ((num >> 8) & 0x00FF) - amt);
+            const B = Math.max(0, (num & 0x0000FF) - amt);
+            return `#${(1 << 24 | R << 16 | G << 8 | B).toString(16).slice(1)}`;
+        }
+
+        // ============ 创建背景星星 ============
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 300; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.width = star.style.height = (Math.random() * 2 + 1) + 'px';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // ============ 创建图例 ============
+        function createLegend() {
+            solarSystem.planets.forEach(planet => {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                item.innerHTML = `
+                    <div class="legend-dot" style="background: ${planet.color}"></div>
+                    <span>${planet.name}</span>
+                `;
+                legendItems.appendChild(item);
+            });
+        }
+
+        // ============ 初始化行星 ============
+        const planetObjects = [];
+
+        function initPlanets() {
+            solarSystem.planets.forEach((planet, index) => {
+                // 创建渐变
+                createPlanetGradient(`grad${index}`, planet.color);
+
+                // 创建轨道 (椭圆)
+                const orbitPath = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                const ry = planet.distance * Math.cos(config.tilt * Math.PI / 180);
+                orbitPath.setAttribute("cx", 0);
+                orbitPath.setAttribute("cy", 0);
+                orbitPath.setAttribute("rx", planet.distance);
+                orbitPath.setAttribute("ry", ry);
+                orbitPath.setAttribute("class", "orbit-path");
+                orbitsLayer.appendChild(orbitPath);
+
+                // 创建行星组
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                group.setAttribute("class", "planet-group");
+
+                // 土星环
+                if (planet.hasRing) {
+                    const ringBack = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                    ringBack.setAttribute("rx", planet.radius * 2.5);
+                    ringBack.setAttribute("ry", planet.radius * 0.5);
+                    ringBack.setAttribute("fill", "none");
+                    ringBack.setAttribute("stroke", "rgba(200, 180, 140, 0.4)");
+                    ringBack.setAttribute("stroke-width", planet.radius * 0.8);
+                    ringBack.setAttribute("cx", 0);
+                    ringBack.setAttribute("cy", 0);
+                    group.appendChild(ringBack);
+                }
+
+                // 行星主体
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("r", planet.radius);
+                circle.setAttribute("fill", `url(#grad${index})`);
+                circle.setAttribute("class", "planet-body");
+                group.appendChild(circle);
+
+                // 土星环前景
+                if (planet.hasRing) {
+                    const ringFront = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                    ringFront.setAttribute("rx", planet.radius * 2.5);
+                    ringFront.setAttribute("ry", planet.radius * 0.5);
+                    ringFront.setAttribute("fill", "none");
+                    ringFront.setAttribute("stroke", "rgba(220, 200, 160, 0.7)");
+                    ringFront.setAttribute("stroke-width", planet.radius * 0.6);
+                    ringFront.setAttribute("cx", 0);
+                    ringFront.setAttribute("cy", 0);
+                    group.appendChild(ringFront);
+                }
+
+                // 标签
+                if (planet.hasLabel) {
+                    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    label.setAttribute("class", "planet-label");
+                    label.setAttribute("y", planet.radius + 12);
+                    label.textContent = planet.name;
+                    group.appendChild(label);
+                }
+
+                // 地球的月球
+                if (planet.hasMoon) {
+                    const moonGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    moonGroup.setAttribute("class", "moon-group");
+                    
+                    const moonOrbit = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                    moonOrbit.setAttribute("rx", moonData.distance);
+                    moonOrbit.setAttribute("ry", moonData.distance * Math.cos(config.tilt * Math.PI / 180) * 0.3);
+                    moonOrbit.setAttribute("fill", "none");
+                    moonOrbit.setAttribute("stroke", "rgba(255,255,255,0.1)");
+                    moonOrbit.setAttribute("stroke-width", "0.5");
+                    moonGroup.appendChild(moonOrbit);
+
+                    const moon = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    moon.setAttribute("r", moonData.radius);
+                    moon.setAttribute("fill", moonData.color);
+                    moonGroup.appendChild(moon);
+
+                    group.appendChild(moonGroup);
+                }
+
+                // 鼠标事件
+                group.addEventListener('mouseenter', () => showInfo(planet));
+                group.addEventListener('mouseleave', hideInfo);
+
+                bodiesLayer.appendChild(group);
+
+                planetObjects.push({
+                    data: planet,
+                    element: group,
+                    angle: Math.random() * Math.PI * 2, // 随机初始位置
+                    moonAngle: Math.random() * Math.PI * 2,
+                    gradientId: `grad${index}`
+                });
+            });
+        }
+
+        // ============ 信息显示 ============
+        const infoPanel = document.getElementById('infoPanel');
+        const planetName = document.getElementById('planetName');
+        const planetInfo = document.getElementById('planetInfo');
+
+        function showInfo(planet) {
+            planetName.textContent = `${planet.name} (${planet.nameEn})`;
+            planetInfo.textContent = planet.info;
+            infoPanel.style.display = 'block';
+        }
+
+        function hideInfo() {
+            infoPanel.style.display = 'none';
+        }
+
+        // ============ 控制面板 ============
+        function initControls() {
+            const tiltSlider = document.getElementById('tiltSlider');
+            const speedSlider = document.getElementById('speedSlider');
+            const scaleSlider = document.getElementById('scaleSlider');
+            const perspectiveSlider = document.getElementById('perspectiveSlider');
+
+            tiltSlider.addEventListener('input', (e) => {
+                config.tilt = parseFloat(e.target.value);
+                document.getElementById('tiltValue').textContent = config.tilt + '°';
+                updateOrbits();
+            });
+
+            speedSlider.addEventListener('input', (e) => {
+                config.speedFactor = parseFloat(e.target.value);
+                document.getElementById('speedValue').textContent = config.speedFactor.toFixed(1) + 'x';
+            });
+
+            scaleSlider.addEventListener('input', (e) => {
+                config.globalScale = parseFloat(e.target.value);
+                document.getElementById('scaleValue').textContent = config.globalScale.toFixed(1) + 'x';
+                svg.setAttribute('transform', `scale(${config.globalScale})`);
+            });
+
+            perspectiveSlider.addEventListener('input', (e) => {
+                config.perspective = parseFloat(e.target.value);
+                document.getElementById('perspectiveValue').textContent = config.perspective;
+            });
+        }
+
+        // 更新轨道形状 (当倾角改变时)
+        function updateOrbits() {
+            const orbits = orbitsLayer.querySelectorAll('ellipse');
+            planetObjects.forEach((obj, index) => {
+                const ry = obj.data.distance * Math.cos(config.tilt * Math.PI / 180);
+                orbits[index].setAttribute('ry', ry);
+            });
+        }
+
+        // ============ 动画循环 ============
+        function animate() {
+            const tiltRad = config.tilt * Math.PI / 180;
+            const cosTilt = Math.cos(tiltRad);
+            const sinTilt = Math.sin(tiltRad);
+
+            const positions = [];
+
+            // 太阳 (在中心，Z=0)
+            positions.push({ z: 0, el: document.getElementById('sunGroup'), type: 'sun' });
+
+            // 更新行星位置
+            planetObjects.forEach(obj => {
+                // 更新角度
+                obj.angle += obj.data.speed * 0.005 * config.speedFactor;
+                obj.moonAngle += moonData.speed * 0.005 * config.speedFactor;
+
+                // 3D 坐标计算
+                const r = obj.data.distance;
+                
+                // 行星位置
+                const x = r * Math.cos(obj.angle);
+                const y3d = r * Math.sin(obj.angle);
+                const z3d = y3d * sinTilt; // 深度
+                const y2d = y3d * cosTilt; // 2D投影Y坐标
+
+                // 透视缩放
+                const perspective = config.perspective / (config.perspective - z3d);
+                
+                const screenX = x * perspective;
+                const screenY = y2d * perspective;
+                const scale = perspective;
+
+                // 更新行星组
+                obj.element.setAttribute("transform", `translate(${screenX}, ${screenY}) scale(${scale})`);
+
+                // 处理月球 (如果存在)
+                const moonGroup = obj.element.querySelector('.moon-group');
+                if (moonGroup) {
+                    const moonR = moonData.distance;
+                    const moonX = moonR * Math.cos(obj.moonAngle);
+                    const moonY3d = moonR * Math.sin(obj.moonAngle);
+                    const moonY2d = moonY3d * cosTilt * 0.3; // 稍微压扁一点
+
+                    moonGroup.setAttribute("transform", `translate(${moonX * perspective}, ${moonY2d * perspective}) scale(${scale})`);
+                }
+
+                positions.push({
+                    z: z3d,
+                    scale: scale,
+                    el: obj.element,
+                    type: 'planet'
+                });
+            });
+
+            // Z-Index 排序 (Painter's Algorithm)
+            // z 越大越靠近观察者，应该显示在最上层
+            // 但土星环需要特殊处理：环的前半部分在星球后面，环的后半部分在星球前面
+            
+            // 简化处理：按 z 值排序
+            positions.sort((a, b) => a.z - b.z);
+
+            // 应用排序
+            positions.forEach(p => {
+                bodiesLayer.appendChild(p.el);
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // ============ 启动 ============
+        createStars();
+        createLegend();
+        initPlanets();
+        initControls();
+        animate();
+
+    </script>
+</body>
+</html>

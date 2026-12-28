@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>活着么 | Am I Alive</title>
+    <style>
+        /* ==================== 
+           CSS Reset & Variables 
+           ==================== */
+        :root {
+            --primary-color: #ff9a9e;
+            --primary-gradient: linear-gradient(120deg, #a18cd1 0%, #fbc2eb 100%);
+            --bg-gradient: linear-gradient(to top, #fad0c4 0%, #ffd1ff 100%);
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --text-main: #4a4a4a;
+            --text-light: #888;
+            --success-color: #4facfe;
+            --warning-color: #f093fb;
+            --danger-color: #ff6b6b;
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            --radius: 20px;
+            --font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: var(--font-family);
+            background-image: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* ==================== 
+           Layout & Containers 
+           ==================== */
+        #app {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-right: 1px solid var(--glass-border);
+            border-left: 1px solid var(--glass-border);
+            position: relative;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        @media (min-width: 481px) {
+            #app {
+                min-height: auto;
+                height: 90vh;
+                border-radius: var(--radius);
+                box-shadow: var(--shadow);
+                border: 1px solid var(--glass-border);
+            }
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 { font-size: 1.8rem; font-weight: 300; letter-spacing: 2px; margin-bottom: 5px; }
+        .subtitle { font-size: 0.9rem; color: var(--text-light); }
+
+        /* ==================== 
+           Components 
+           ==================== */
+        .card {
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary-gradient);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            font-weight: 500;
+        }
+        
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; filter: grayscale(0.5); }
+        .btn-ghost { background: transparent; color: var(--text-light); font-size: 0.9rem; margin-top: 10px; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.8);
+            font-size: 1rem;
+        }
+
+        /* ==================== 
+           Interaction: Heartbeat 
+           ==================== */
+        .heart-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .heart-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(161, 140, 209, 0.3);
+            position: relative;
+            z-index: 2;
+        }
+
+        .heart-icon {
+            font-size: 3rem;
+            color: var(--primary-color);
+            transition: color 0.5s;
+        }
+
+        .ripple {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--primary-color);
+            opacity: 0.3;
+            z-index: 1;
+            animation: ripple 2s infinite ease-out;
+        }
+
+        .ripple:nth-child(2) { animation-delay: 0.5s; }
+        .ripple:nth-child(3) { animation-delay: 1s; }
+
+        .checked-in .heart-icon { color: #4facfe; }
+        .checked-in .ripple { animation-play-state: paused; opacity: 0; }
+
+        /* ==================== 
+           Status Selector 
+           ==================== */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .status-option {
+            padding: 10px;
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .status-option.selected {
+            background: var(--primary-gradient);
+            color: white;
+            border-color: transparent;
+        }
+
+        /* ==================== 
+           Views & Animations 
+           ==================== */
+        .view { display: none; animation: fadeIn 0.5s ease; padding-bottom: 40px; }
+        .view.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        /* ==================== 
+           Charts & Stats 
+           ==================== */
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .stat-item { text-align: center; flex: 1; }
+        .stat-num { font-size: 1.5rem; font-weight: bold; color: var(--text-main); }
+        .stat-label { font-size: 0.8rem; color: var(--text-light); }
+
+        canvas { width: 100%; height: 150px; }
+
+        /* ==================== 
+           Toast Notification 
+           ==================== */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .toast {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 30px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+            animation: fadeIn 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <div id="app">
+        <header>
+            <h1>活着么</h1>
+            <div class="subtitle">Am I Alive</div>
+        </header>
+
+        <!-- 1. 登录/注册视图 -->
+        <div id="auth-view" class="view active">
+            <div class="card">
+                <h3 style="margin-bottom: 20px; font-weight: normal;">今日，你还好吗？</h3>
+                <input type="email" id="auth-email" placeholder="邮箱 / 手机号 (模拟)">
+                <input type="password" id="auth-pass" placeholder="密码">
+                <button class="btn" onclick="App.actions.login()">进入</button>
+                <button class="btn btn-ghost" onclick="App.toast('演示模式：任意输入即可登录')">没有账号？</button>
+            </div>
+        </div>
+
+        <!-- 2. 主仪表盘视图 (签到) -->
+        <div id="dashboard-view" class="view">
+            <!-- 签到状态 -->
+            <div class="card" style="text-align: center;">
+                <div id="checkin-container" class="heart-container" onclick="App.actions.checkIn()">
+                    <div class="ripple"></div>
+                    <div class="ripple"></div>
+                    <div class="ripple"></div>
+                    <div class="heart-circle">
+                        <span class="heart-icon">♥</span>
+                    </div>
+                </div>
+                <h3 id="status-text">轻触心跳，确认存在</h3>
+                <p class="subtitle" id="time-display">--:--</p>
+            </div>
+
+            <!-- 状态发布 -->
+            <div class="card" id="status-panel" style="display:none;">
+                <h4>此刻状态</h4>
+                <div class="status-grid">
+                    <div class="status-option selected" onclick="App.actions.selectStatus(this, '很好')">很好</div>
+                    <div class="status-option" onclick="App.actions.selectStatus(this, '还行')">还行</div>
+                    <div class="status-option" onclick="App.actions.selectStatus(this, '有点累')">有点累</div>
+                    <div class="status-option" onclick="App.actions.selectStatus(this, '需要联系')">需要联系</div>
+                </div>
+                <input type="text" id="daily-note" placeholder="留下一句话..." style="margin-top:15px;">
+                <button class="btn" onclick="App.actions.submitStatus()">发布状态</button>
+            </div>
+
+            <!-- 连续天数 -->
+            <div class="card">
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <div class="stat-num" id="streak-count">0</div>
+                        <div class="stat-label">连续 alive 天数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-num" id="followers-count">0</div>
+                        <div class="stat-label">关注亲友</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 底部导航模拟 -->
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn" style="flex:1; background:#888;" onclick="App.router.go('profile-view')">统计与设置</button>
+                <button class="btn" style="flex:1; background:#ff6b6b;" onclick="App.actions.logout()">退出</button>
+            </div>
+        </div>
+
+        <!-- 3. 个人面板视图 -->
+        <div id="profile-view" class="view">
+            <div class="card">
+                <h3 style="margin-bottom:15px;">最近 7 天状态趋势</h3>
+                <canvas id="trend-chart"></canvas>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-bottom:10px;">亲友关注 (模拟邮件/短信)</h4>
+                <div style="display:flex; gap:5px; margin-bottom:10px;">
+                    <input type="text" id="new-contact" placeholder="亲友邮箱" style="margin-bottom:0;">
+                    <button class="btn" style="width: auto; padding: 0 15px;" onclick="App.actions.addContact()">+</button>
+                </div>
+                <ul id="contact-list" style="list-style:none; font-size:0.9rem; color:var(--text-light);">
+                    <!-- 动态生成 -->
+                </ul>
+            </div>
+
+            <div class="card">
+                <h4>系统日志</h4>
+                <div id="sys-log" style="font-family:monospace; font-size:0.8rem; color:#666; max-height:100px; overflow-y:auto; margin-top:10px;">
+                    > 系统初始化完成...<br>
+                    > 等待签到...
+                </div>
+            </div>
+            
+            <button class="btn" style="background:#888;" onclick="App.router.go('dashboard-view')">返回签到</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 活着么 - Single File Demo
+         * 模拟全栈架构：
+         * 1. DB: 模拟数据库层
+         * 2. API: 模拟 Node.js/Express 接口
+         * 3. UI: 前端交互层
+         */
+
+        // --- 1. 模拟数据库 ---
+        const DB = {
+            key: 'alive_app_db_v1',
+            data: {
+                user: null,
+                records: [], // { date: 'YYYY-MM-DD', status: '很好', note: '' }
+                contacts: [] // { email: string, notify: boolean }
+            },
+            init() {
+                const stored = localStorage.getItem(this.key);
+                if (stored) {
+                    this.data = JSON.parse(stored);
+                }
+            },
+            save() {
+                localStorage.setItem(this.key, JSON.stringify(this.data));
+            },
+            reset() {
+                localStorage.removeItem(this.key);
+                location.reload();
+            }
+        };
+
+        // --- 2. 模拟后端逻辑 ---
+        const Backend = {
+            // 模拟登录
+            async login(email, password) {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        DB.data.user = { email: email, token: 'mock-token-123' };
+                        DB.save();
+                        resolve({ code: 200, msg: '登录成功' });
+                    }, 800);
+                });
+            },
+
+            // 模拟签到写入
+            async checkIn(status, note) {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        const today = new Date().toISOString().split('T')[0];
+                        // 检查今日是否已签
+                        const exists = DB.data.records.find(r => r.date === today);
+                        if (!exists) {
+                            DB.data.records.push({ date: today, status, note, time: new Date().toLocaleTimeString() });
+                            DB.save();
+                            
+                            // 模拟发送邮件 (SMTP 接口)
+                            this.sendNotification(DB.data.contacts, DB.data.user.email, status);
+                            
+                            resolve({ code: 200, msg: '签到成功，亲友已收到通知' });
+                        } else {
+                            resolve({ code: 400, msg: '今日已签到' });
+                        }
+                    }, 600);
+                });
+            },
+
+            // 模拟发送通知
+            sendNotification(contacts, user, status) {
+                if (!contacts || contacts.length === 0) return;
+                const msg = `[活着么] 用户 ${user} 刚刚签到状态：${status}`;
+                contacts.forEach(c => {
+                    console.log(`[SMTP Mock] 发送邮件至 ${c.email}: ${msg}`);
+                    App.log(`邮件已发送至: ${c.email}`);
+                });
+            },
+
+            // 模拟心跳检测 (24小时未签到提醒)
+            startHeartbeatCheck() {
+                setInterval(() => {
+                    const today = new Date().toISOString().split('T')[0];
+                    const lastRecord = DB.data.records[DB.data.records.length - 1];
+                    
+                    if (DB.data.user && (!lastRecord || lastRecord.date !== today)) {
+                        // 这里仅做演示，真实环境会对比 timestamp
+                        // 若距离上次签到超过24h
+                        const now = new Date();
+                        const lastTime = lastRecord ? new Date(lastRecord.date) : new Date(0);
+                        const diffHours = (now - lastTime) / (1000 * 60 * 60);
+                        
+                        if (diffHours > 24) {
+                           App.log("警告: 检测到超过24小时未签到，尝试触发紧急通知...");
+                           // 实际逻辑会遍历 contacts 发送警告
+                        }
+                    }
+                }, 10000); // 每10秒检查一次模拟心跳
+            },
+
+            // 获取统计数据
+            getStats() {
+                const streak = this.calcStreak();
+                return { streak, contacts: DB.data.contacts.length };
+            },
+
+            calcStreak() {
+                // 简单模拟连续天数
+                // 在真实应用中需要复杂的日期比较
+                return DB.data.records.length; 
+            }
+        };
+
+        // --- 3. 前端逻辑 ---
+        const App = {
+            state: {
+                currentStatus: '很好',
+                isCheckedIn: false
+            },
+
+            init() {
+                DB.init();
+                Backend.startHeartbeatCheck();
+                this.router.init();
+                
+                // 检查登录态
+                if (DB.data.user) {
+                    this.router.go('dashboard-view');
+                    this.renderDashboard();
+                } else {
+                    this.router.go('auth-view');
+                }
+
+                // 时钟
+                setInterval(() => {
+                    const now = new Date();
+                    const el = document.getElementById('time-display');
+                    if(el) el.innerText = now.toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+                }, 1000);
+            },
+
+            // --- 路由系统 ---
+            router: {
+                init() {
+                    // 初始隐藏所有视图
+                    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+                },
+                go(viewId) {
+                    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+                    document.getElementById(viewId).classList.add('active');
+                    if (viewId === 'profile-view') App.renderProfile();
+                    if (viewId === 'dashboard-view') App.renderDashboard();
+                }
+            },
+
+            // --- 业务动作 ---
+            actions: {
+                async login() {
+                    const email = document.getElementById('auth-email').value;
+                    if (!email) return App.toast('请输入邮箱');
+                    
+                    App.toast('正在登录...', 2000);
+                    const res = await Backend.login(email, '123');
+                    if (res.code === 200) {
+                        App.toast('欢迎回来');
+                        App.router.go('dashboard-view');
+                        App.renderDashboard();
+                    }
+                },
+
+                checkIn() {
+                    if (App.state.isCheckedIn) {
+                        App.toast('今天已经签到过啦！');
+                        return;
+                    }
+                    // 显示状态选择面板
+                    document.getElementById('status-panel').style.display = 'block';
+                    document.getElementById('status-text').innerText = "请选择当前状态";
+                },
+
+                selectStatus(el, status) {
+                    document.querySelectorAll('.status-option').forEach(d => d.classList.remove('selected'));
+                    el.classList.add('selected');
+                    App.state.currentStatus = status;
+                },
+
+                async submitStatus() {
+                    const note = document.getElementById('daily-note').value;
+                    const btn = document.querySelector('#status-panel .btn');
+                    btn.innerText = '提交中...';
+                    btn.disabled = true;
+
+                    const res = await Backend.checkIn(App.state.currentStatus, note);
+                    
+                    if (res.code === 200) {
+                        App.state.isCheckedIn = true;
+                        App.toast(res.msg);
+                        document.getElementById('status-panel').style.display = 'none';
+                        document.getElementById('checkin-container').classList.add('checked-in');
+                        document.getElementById('status-text').innerText = `今日状态：${App.state.currentStatus}`;
+                        document.getElementById('status-text').style.color = '#4facfe';
+                        App.renderDashboard(); // 刷新统计
+                    } else {
+                        App.toast(res.msg);
+                        btn.innerText = '发布状态';
+                        btn.disabled = false;
+                    }
+                },
+
+                addContact() {
+                    const input = document.getElementById('new-contact');
+                    const val = input.value;
+                    if(val && !DB.data.contacts.find(c => c.email === val)) {
+                        DB.data.contacts.push({ email: val });
+                        DB.save();
+                        input.value = '';
+                        App.renderProfile();
+                        App.toast('关注添加成功');
+                    }
+                },
+
+                logout() {
+                    if(confirm('确定退出登录？')) {
+                        // 仅清除用户态模拟，保留数据
+                        DB.data.user = null;
+                        DB.save();
+                        App.router.go('auth-view');
+                    }
+                }
+            },
+
+            // --- 渲染逻辑 ---
+            renderDashboard() {
+                const stats = Backend.getStats();
+                const today = new Date().toISOString().split('T')[0];
+                const record = DB.data.records.find(r => r.date === today);
+
+                // 状态重置
+                if (record) {
+                    App.state.isCheckedIn = true;
+                    document.getElementById('checkin-container').classList.add('checked-in');
+                    document.getElementById('status-text').innerText = `今日状态：${record.status}`;
+                    document.getElementById('status-text').style.color = '#4facfe';
+                } else {
+                    App.state.isCheckedIn = false;
+                    document.getElementById('checkin-container').classList.remove('checked-in');
+                    document.getElementById('status-text').innerText = '轻触心跳，确认存在';
+                    document.getElementById('status-text').style.color = 'var(--text-main)';
+                }
+
+                // 更新数字
+                const animateNum = (id, target) => {
+                    document.getElementById(id).innerText = target;
+                };
+                animateNum('streak-count', stats.streak);
+                animateNum('followers-count', stats.contacts);
+            },
+
+            renderProfile() {
+                // 渲染联系人
+                const list = document.getElementById('contact-list');
+                list.innerHTML = DB.data.contacts.map(c => `<li>${c.email}</li>`).join('') || '<li>暂无关注亲友</li>';
+                
+                // 绘制图表
+                Chart.drawSimpleTrend('trend-chart', DB.data.records);
+            },
+
+            // --- 工具方法 ---
+            toast(msg, duration = 3000) {
+                const container = document.getElementById('toast-container');
+                const div = document.createElement('div');
+                div.className = 'toast';
+                div.innerText = msg;
+                container.appendChild(div);
+                setTimeout(() => {
+                    div.style.opacity = '0';
+                    setTimeout(() => div.remove(), 300);
+                }, duration);
+            },
+            
+            log(msg) {
+                const el = document.getElementById('sys-log');
+                if(el) el.innerHTML += `> ${msg}<br>`;
+            }
+        };
+
+        // --- 4. 图表绘制工具 (Canvas 2D) ---
+        const Chart = {
+            drawSimpleTrend(canvasId, data) {
+                const canvas = document.getElementById(canvasId);
+                if (!canvas) return;
+                
+                // 适配高清屏
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+
+                const width = rect.width;
+                const height = rect.height;
+                
+                ctx.clearRect(0, 0, width, height);
+
+                // 准备数据: 最近7天
+                const last7 = data.slice(-7);
+                // x轴间距
+                const stepX = width / (Math.max(last7.length, 1) + 1);
+                
+                // 映射状态为数值: 很好=3, 还行=2, 有点累=1, 需要联系=0
+                const statusMap = { '很好': 3, '还行': 2, '有点累': 1, '需要联系': 0 };
+                
+                const points = last7.map((rec, i) => {
+                    return {
+                        x: stepX * (i + 1),
+                        y: height - (statusMap[rec.status] || 2) * (height / 4) - 20 // 留出底部padding
+                    };
+                });
+
+                // 绘制折线
+                ctx.beginPath();
+                ctx.moveTo(0, height/2); // 起始点左侧
+                if (points.length > 0) {
+                    ctx.lineTo(points[0].x, points[0].y);
+                    for (let i = 0; i < points.length - 1; i++) {
+                        // 贝塞尔曲线平滑
+                        const xc = (points[i].x + points[i + 1].x) / 2;
+                        const yc = (points[i].y + points[i + 1].y) / 2;
+                        ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+                    }
+                    ctx.lineTo(points[points.length-1].x, points[points.length-1].y);
+                }
+                ctx.lineTo(width, height/2); // 终点右侧
+                
+                ctx.strokeStyle = '#a18cd1';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                // 绘制点
+                points.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = 'white';
+                    ctx.fill();
+                    ctx.stroke();
+                });
+            }
+        };
+
+        // --- 启动应用 ---
+        window.onload = () => {
+            App.init();
+        };
+
+    </script>
+</body>
+</html>
