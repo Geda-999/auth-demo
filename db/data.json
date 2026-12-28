@@ -1,10 +1,5 @@
 [
   {
-    "name": "avatar",
-    "file": "avatar.html",
-    "url": "src/avatar.html"
-  },
-  {
     "name": "demo1",
     "file": "demo1.html",
     "url": "src/demo1.html"
@@ -28,5 +23,25 @@
     "name": "index",
     "file": "other/index.html",
     "url": "src/other/index.html"
+  },
+  {
+    "name": "ai-token-generator",
+    "file": "views/ai-token-generator.html",
+    "url": "src/views/ai-token-generator.html"
+  },
+  {
+    "name": "avatar",
+    "file": "views/avatar.html",
+    "url": "src/views/avatar.html"
+  },
+  {
+    "name": "SVG-3D-太阳系模拟",
+    "file": "views/SVG-3D-太阳系模拟.html",
+    "url": "src/views/SVG-3D-太阳系模拟.html"
+  },
+  {
+    "name": "活着么-Am-I-Alive",
+    "file": "views/活着么-Am-I-Alive.html",
+    "url": "src/views/活着么-Am-I-Alive.html"
   }
 ]
