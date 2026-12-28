@@ -13,5 +13,20 @@
     "name": "demo2",
     "file": "demo2.html",
     "url": "src/demo2.html"
+  },
+  {
+    "name": "demo3",
+    "file": "folder/demo3.html",
+    "url": "src/folder/demo3.html"
+  },
+  {
+    "name": "demo4",
+    "file": "folder/sub/demo4.html",
+    "url": "src/folder/sub/demo4.html"
+  },
+  {
+    "name": "index",
+    "file": "other/index.html",
+    "url": "src/other/index.html"
   }
 ]
